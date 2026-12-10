@@ -14,7 +14,7 @@ class InventoryTransferController extends Controller
 {
     private function authorizeTransfer(Request $request): void
     {
-        abort_unless(in_array($request->user()?->role, ['admin', 'operator'], true), 403);
+        abort_unless(in_array($request->user()?->role, ['admin', 'super_admin', 'operator'], true), 403);
     }
 
     public function index(Request $request)

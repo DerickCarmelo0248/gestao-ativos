@@ -198,6 +198,8 @@ Route::post(
     ->whereNumber('container')
     ->name('disposal-containers.close');
 
+    Route::get('/users/{user}/role', [UserController::class, 'editRole'])->whereNumber('user')->name('users.role.edit');
+    Route::put('/users/{user}/role', [UserController::class, 'updateRole'])->whereNumber('user')->middleware('throttle:10,1')->name('users.role.update');
     Route::get('/users/{user}/name', [UserController::class, 'editName'])->whereNumber('user')->name('users.name.edit');
     Route::put('/users/{user}/name', [UserController::class, 'updateName'])->whereNumber('user')->name('users.name.update');
     Route::get('/users/{user}/reset-password', [UserController::class, 'resetPasswordForm'])->whereNumber('user')->name('users.password.edit');
