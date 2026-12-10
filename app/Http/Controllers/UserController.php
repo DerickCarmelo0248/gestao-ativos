@@ -12,15 +12,42 @@ use Illuminate\View\View;
 
 class UserController extends Controller
 {
+    public function editRole(Request $request, User $user): View
+    {
+        abort_unless($request->user()?->isSuperAdmin() && !$user->isSuperAdmin(), 403);
+        return view('users.edit-role', compact('user'));
+    }
+
+    public function updateRole(Request $request, User $user): RedirectResponse
+    {
+        abort_unless($request->user()?->isSuperAdmin(), 403);
+        $data = $request->validate([
+            'role' => ['required', Rule::in(['admin', 'operator'])],
+            'current_password' => ['required', 'current_password:web'],
+        ]);
+        \Illuminate\Support\Facades\DB::transaction(function () use ($user, $data) {
+            $target = User::lockForUpdate()->findOrFail($user->id);
+            abort_if($target->isSuperAdmin(), 403);
+            $target->role = $data['role'];
+            $target->remember_token = \Illuminate\Support\Str::random(60);
+            $target->save();
+            if (config('session.driver') === 'database') {
+                \Illuminate\Support\Facades\DB::connection(config('session.connection'))
+                    ->table(config('session.table', 'sessions'))->where('user_id', $target->id)->delete();
+            }
+        });
+        return redirect()->route('users.index')->with('status', 'Perfil atualizado com sucesso.');
+    }
+
     public function editName(Request $request, User $user): View
     {
-        abort_unless($request->user()?->role === 'admin', 403);
+        abort_unless($request->user()?->isAdmin(), 403);
         return view('users.edit-name', compact('user'));
     }
 
     public function updateName(Request $request, User $user): RedirectResponse
     {
-        abort_unless($request->user()?->role === 'admin', 403);
+        abort_unless($request->user()?->isAdmin(), 403);
         if (is_string($request->input('name'))) {
             $request->merge(['name' => trim(preg_replace('/\s+/u', ' ', $request->input('name')) ?? '')]);
         }
@@ -36,13 +63,15 @@ class UserController extends Controller
 
     public function resetPasswordForm(Request $request, User $user): View
     {
-        abort_unless($request->user()?->role === 'admin', 403);
+        abort_unless($request->user()?->isAdmin(), 403);
+        abort_if($user->isSuperAdmin() && !$request->user()->isSuperAdmin(), 403);
         return view('users.reset-password', compact('user'));
     }
 
     public function resetPassword(Request $request, User $user): RedirectResponse
     {
-        abort_unless($request->user()?->role === 'admin', 403);
+        abort_unless($request->user()?->isAdmin(), 403);
+        abort_if($user->isSuperAdmin() && !$request->user()->isSuperAdmin(), 403);
         $data = $request->validate([
             'current_password' => ['required', 'string', 'current_password:web'],
             'password' => ['bail', 'required', 'string', 'min:8', 'confirmed',
@@ -58,8 +87,9 @@ class UserController extends Controller
             'password.min' => 'Use pelo menos 8 caracteres.',
             'password.confirmed' => 'A confirmação da nova senha não confere.',
         ]);
-        \Illuminate\Support\Facades\DB::transaction(function () use ($user, $data) {
+        \Illuminate\Support\Facades\DB::transaction(function () use ($user, $data, $request) {
             $locked = User::query()->lockForUpdate()->findOrFail($user->id);
+            abort_if($locked->isSuperAdmin() && !$request->user()->isSuperAdmin(), 403);
             $locked->password = $data['password'];
             $locked->remember_token = \Illuminate\Support\Str::random(60);
             $locked->save();
@@ -73,7 +103,7 @@ class UserController extends Controller
 
     public function index(Request $request): View
     {
-        abort_unless($request->user()?->role === 'admin', 403);
+        abort_unless($request->user()?->isAdmin(), 403);
 
         $users = User::query()
             ->select(['id', 'name', 'email', 'role', 'created_at'])
@@ -86,7 +116,7 @@ class UserController extends Controller
 
     public function store(Request $request): RedirectResponse
     {
-        abort_unless($request->user()?->role === 'admin', 403);
+        abort_unless($request->user()?->isAdmin(), 403);
 
         $normalized = [];
 

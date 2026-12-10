@@ -100,7 +100,7 @@
                     </a>
                 @endcan
 
-                @if (auth()->user()->role === 'admin')
+                @if (auth()->user()->isAdmin())
                 <p class="nav-heading">Cadastros</p>
                 @can('manage', \App\Models\Item::class)<a class="nav-link {{ request()->routeIs('items.index', 'items.edit') ? 'active' : '' }}" href="{{ route('items.index') }}">Consultar itens</a>@endcan
 
@@ -133,7 +133,7 @@
 
                 @endif
 
-                @if (auth()->user()->role === 'admin')
+                @if (auth()->user()->isAdmin())
     <p class="nav-heading">Administração</p>
 
     <a
@@ -185,9 +185,9 @@
                 <div class="user-info">
                     {{ auth()->user()->name }}
                     <br>
-                    {{ auth()->user()->role === 'admin'
+                    {{ auth()->user()->isSuperAdmin() ? 'Superadministrador' : (auth()->user()->isAdmin()
                         ? 'Administrador'
-                        : 'Operador' }}
+                        : 'Operador') }}
                 </div>
             </header>
 

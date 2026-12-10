@@ -8,26 +8,26 @@ class ItemPolicy
 {
     public function manage(User $user): bool
     {
-        return $user->role === 'admin';
+        return $user->isAdmin();
     }
 
     public function update(User $user, \App\Models\Item $item): bool
     {
-        return $user->role === 'admin';
+        return $user->isAdmin();
     }
 
     public function delete(User $user, \App\Models\Item $item): bool
     {
-        return $user->role === 'admin';
+        return $user->isAdmin();
     }
 
     public function viewAny(User $user): bool
     {
-        return in_array($user->role, ['admin', 'operator'], true);
+        return in_array($user->role, ['admin', 'super_admin', 'operator'], true);
     }
 
     public function create(User $user): bool
     {
-        return $user->role === 'admin';
+        return $user->isAdmin();
     }
 }

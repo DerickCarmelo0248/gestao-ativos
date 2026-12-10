@@ -14,7 +14,7 @@ use Illuminate\Validation\ValidationException;
 class MaintenanceController extends Controller
 {
     private function authorizeAccess(Request $r): void {
-        abort_unless(in_array($r->user()?->role, ['admin','operator'], true), 403);
+        abort_unless(in_array($r->user()?->role, ['admin','super_admin','operator'], true), 403);
     }
     public function create(Request $r) {
         $this->authorizeAccess($r);
