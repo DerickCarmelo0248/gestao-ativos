@@ -10,6 +10,7 @@ class TechnicianSeeder extends Seeder
     public function run(): void
     {
         $names = [
+            'BEATRIZ RIOS',
             'CAIO CESAR DE ALMEIDA',
             'DERICK CRIADO CARMELO',
             'DONIZETE CORREIA JUNIOR',
