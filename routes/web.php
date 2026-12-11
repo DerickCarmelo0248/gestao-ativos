@@ -35,6 +35,16 @@ Route::middleware('auth')->group(function () {
     Route::put('/stock-balances/{stockBalance}/adjust', [StockBalanceController::class, 'adjust'])->whereNumber('stockBalance')->name('stock-balances.adjust');
     Route::get('/movements/exit-history/export', [\App\Http\Controllers\ExitHistoryController::class, 'export'])->name('movements.exit-history.export');
     Route::get('/movements/exit-history', [\App\Http\Controllers\ExitHistoryController::class, 'index'])->name('movements.exit-history');
+    Route::controller(\App\Http\Controllers\ItemRequisitionController::class)->prefix('requisitions')->name('requisitions.')->group(function () {
+        Route::get('/', 'index')->name('index');
+        Route::get('/create', 'create')->name('create');
+        Route::post('/', 'store')->name('store');
+        Route::get('/{requisition}', 'show')->whereNumber('requisition')->name('show');
+        Route::get('/{requisition}/edit', 'edit')->whereNumber('requisition')->name('edit');
+        Route::put('/{requisition}', 'update')->whereNumber('requisition')->name('update');
+        Route::post('/{requisition}/accept', 'accept')->whereNumber('requisition')->name('accept');
+        Route::post('/{requisition}/reject', 'reject')->whereNumber('requisition')->name('reject');
+    });
     Route::get('/maintenance', [\App\Http\Controllers\MaintenanceController::class, 'index'])->name('maintenance.index');
     Route::get('/maintenance/create', [\App\Http\Controllers\MaintenanceController::class, 'create'])->name('maintenance.create');
     Route::post('/maintenance', [\App\Http\Controllers\MaintenanceController::class, 'store'])->name('maintenance.store');
