@@ -33,12 +33,29 @@
         <section class="panel inventory-panel">
             <div class="panel-heading"><div><p class="eyebrow">ATENÇÃO AO ESTOQUE</p><h2>{{ ($filters['stock_report'] ?? 'minimum') === 'zero' ? 'Relatório de saldo zerado' : 'Itens no estoque mínimo' }}</h2></div><span class="badge red">{{ $lowBalances->total() }} registros</span></div>
             <p class="panel-description">Estoque mínimo: somente itens com o controle ativado. Saldo zerado: todos os itens com saldo disponível igual a zero, inclusive os que não controlam mínimo. Equipamentos em uso ou separados para descarte não contam como disponíveis.</p>
-            <form class="filter-bar" action="{{ route('dashboard') }}" method="GET">
-                <label class="search-field"><span class="sr-only">Buscar nome ou código</span><svg aria-hidden="true"><use href="#icon-search"/></svg><input name="search" maxlength="150" placeholder="Buscar nome ou código…" value="{{ $filters['search'] ?? '' }}"></label>
-                <label><span class="sr-only">Unidade</span><select name="unit_id"><option value="">Todas as unidades</option>@foreach ($units as $unit)<option value="{{ $unit->id }}" @selected(($filters['unit_id'] ?? '') == $unit->id)>{{ $unit->name }}</option>@endforeach</select></label>
-                <label>Consulta<select name="stock_report"><option value="minimum" @selected(($filters['stock_report'] ?? 'minimum') === 'minimum')>Estoque mínimo</option><option value="zero" @selected(($filters['stock_report'] ?? '') === 'zero')>Saldo zerado</option></select></label><button class="button button-secondary" type="submit">Filtrar</button>
-                @if (!empty($filters['search']) || !empty($filters['unit_id']))<a class="reset-filter" href="{{ route('dashboard') }}">Limpar</a>@endif
+            <style>
+            .inventory-panel .stock-report-filters{display:grid;grid-template-columns:minmax(180px,2fr) minmax(130px,1fr) minmax(145px,1fr) auto;align-items:end;gap:12px;padding:0 22px 18px;margin:0}
+            .inventory-panel .stock-report-filters label{display:flex;flex-direction:column;gap:6px;font-size:11px;color:var(--muted);min-width:0}
+            .inventory-panel .stock-report-filters input,.inventory-panel .stock-report-filters select{box-sizing:border-box;width:100%;height:40px;min-width:0;border:1px solid var(--border);border-radius:8px;padding:0 12px;background:transparent;color:var(--text);font:inherit}
+            .inventory-panel .stock-filter-actions{display:flex;align-items:center;gap:10px;min-height:40px}
+            .inventory-panel .stock-filter-actions button{height:40px;margin:0}
+            .inventory-panel .stock-export-actions{display:flex;align-items:center;flex-wrap:wrap;gap:10px;padding:0 22px 20px;font-size:11px}
+            .inventory-panel .stock-export-actions .button{min-height:34px;padding:8px 12px;font-size:11px}
+            @media(max-width:1100px){.inventory-panel .stock-report-filters{grid-template-columns:repeat(2,minmax(0,1fr))}}
+            @media(max-width:550px){.inventory-panel .stock-report-filters{grid-template-columns:1fr}}
+            </style>
+            <form class="stock-report-filters" action="{{ route('dashboard') }}" method="GET">
+                <label>Nome ou código<input name="search" maxlength="150" placeholder="Buscar nome ou código…" value="{{ $filters['search'] ?? '' }}"></label>
+                <label>Unidade<select name="unit_id"><option value="">Todas as unidades</option>@foreach ($units as $unit)<option value="{{ $unit->id }}" @selected(($filters['unit_id'] ?? '') == $unit->id)>{{ $unit->name }}</option>@endforeach</select></label>
+                <label>Consulta<select name="stock_report"><option value="minimum" @selected(($filters['stock_report'] ?? 'minimum') === 'minimum')>Estoque mínimo</option><option value="zero" @selected(($filters['stock_report'] ?? '') === 'zero')>Saldo zerado</option></select></label>
+                <div class="stock-filter-actions"><button class="button button-secondary" type="submit">Filtrar</button>
+                @if (array_filter($filters))<a href="{{ route('dashboard') }}">Limpar</a>@endif</div>
             </form>
+            <div class="stock-export-actions"><span>Exportar resultados filtrados:</span>
+                <a class="button button-secondary" href="{{ route('dashboard.stock-export',array_merge($filters,['format'=>'pdf-simple'])) }}">PDF simples</a>
+                <a class="button button-secondary" href="{{ route('dashboard.stock-export',array_merge($filters,['format'=>'pdf-detailed'])) }}">PDF detalhado</a>
+                <a class="button button-secondary" href="{{ route('dashboard.stock-export',array_merge($filters,['format'=>'xlsx'])) }}">Excel</a>
+            </div>
             <div class="table-wrapper"><table class="dashboard-table"><thead><tr><th>Item / modelo</th><th>Unidade</th><th>Disponível</th><th>Mínimo</th><th>Situação</th></tr></thead><tbody>
                 @forelse ($lowBalances as $balance)
                     <tr><td><a class="item-title" href="{{ ($balance->tracking_type === 'individual' ? route('assets.index', ['unit_id' => $balance->unit_id]) : ($balance->balance_id ? route('stock-balances.show', $balance->balance_id) : route('stock-balances.index'))) }}">{{ $balance->name }}</a><small>{{ $balance->code }}</small></td><td>{{ $balance->unit_name }}</td><td class="quantity-zero">{{ $balance->quantity }}</td><td>{{ $balance->minimum_stock_enabled ? $balance->minimum_stock : 'Desativado' }}</td><td><span class="badge red">{{ $balance->quantity == 0 ? 'Sem saldo' : 'Repor estoque' }}</span></td></tr>
