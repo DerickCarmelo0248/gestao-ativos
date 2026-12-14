@@ -27,7 +27,7 @@ class DashboardController extends Controller
             'stock_report' => ['nullable', 'in:minimum,zero'],
         ]);
 
-        $lowStockQuery = LowStock::query(($filters['stock_report'] ?? 'minimum') === 'zero');
+
 
         $monthStart = Carbon::now('America/Sao_Paulo')->startOfMonth()->utc();
         $nextMonth = $monthStart->copy()->timezone('America/Sao_Paulo')
@@ -50,20 +50,7 @@ class DashboardController extends Controller
                 ->sum('i.quantity'),
         ];
 
-        if (! empty($filters['unit_id'])) {
-            $lowStockQuery->where('unit_id', $filters['unit_id']);
-        }
-
-        $search = trim($filters['search'] ?? '');
-        if ($search !== '') {
-            $lowStockQuery->where(function ($q) use ($search) {
-                $q->where('name', 'ilike', '%'.$search.'%')
-                    ->orWhere('code', 'ilike', '%'.$search.'%');
-            });
-        }
-
-        $lowBalances = $lowStockQuery->orderBy('name')->orderBy('item_id')->orderBy('unit_id')
-            ->paginate(6)->withQueryString();
+        $lowBalances = LowStock::filtered($filters)->paginate(6)->withQueryString();
         $units = Unit::orderBy('name')->get(['id', 'name']);
 
         $containers = DisposalContainer::with('unit')
