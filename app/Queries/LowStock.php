@@ -7,6 +7,17 @@ use Illuminate\Support\Facades\DB;
 
 class LowStock
 {
+    public static function filtered(array $filters): Builder
+    {
+        $query = self::query(($filters['stock_report'] ?? 'minimum') === 'zero');
+        if (!empty($filters['unit_id'])) $query->where('unit_id', $filters['unit_id']);
+        $search = trim($filters['search'] ?? '');
+        if ($search !== '') {
+            $query->where(fn ($q) => $q->where('name', 'ilike', '%'.$search.'%')->orWhere('code', 'ilike', '%'.$search.'%'));
+        }
+        return $query->orderBy('name')->orderBy('item_id')->orderBy('unit_id');
+    }
+
     public static function query(bool $zeroOnly = false): Builder
     {
         $assets = DB::table('assets')->select('item_id', 'unit_id')

@@ -32,6 +32,7 @@ Route::middleware('guest')->group(function () {
 });
 
 Route::middleware('auth')->group(function () {
+    Route::get('/dashboard/stock-export', \App\Http\Controllers\LowStockExportController::class)->name('dashboard.stock-export');
     Route::put('/stock-balances/{stockBalance}/adjust', [StockBalanceController::class, 'adjust'])->whereNumber('stockBalance')->name('stock-balances.adjust');
     Route::get('/movements/exit-history/export', [\App\Http\Controllers\ExitHistoryController::class, 'export'])->name('movements.exit-history.export');
     Route::get('/movements/exit-history', [\App\Http\Controllers\ExitHistoryController::class, 'index'])->name('movements.exit-history');
