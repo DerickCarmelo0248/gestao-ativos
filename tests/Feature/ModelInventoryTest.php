@@ -48,6 +48,42 @@ class ModelInventoryTest extends TestCase
         return Category::create(['name' => 'Categoria '.bin2hex(random_bytes(8))]);
     }
 
+    public function test_sorting_uses_filtered_totals_across_pages_and_cycles_without_losing_filters(): void
+    {
+        $this->signIn('operator');
+        $category=$this->category();
+        $unit=\App\Models\Unit::create(['code'=>bin2hex(random_bytes(3)), 'name'=>'Roseira teste']);
+        $other=\App\Models\Unit::create(['code'=>bin2hex(random_bytes(3)), 'name'=>'Outra unidade']);
+        $ids=[];
+        for ($n=0;$n<17;$n++) {
+            $item=Item::create(['category_id'=>$category->id,'name'=>'Ordenação '.sprintf('%02d',$n),'code'=>'SORT-'.bin2hex(random_bytes(5)),'tracking_type'=>'quantity']);
+            $ids[]=$item->id;
+            DB::table('stock_balances')->insert([
+                ['item_id'=>$item->id,'unit_id'=>$unit->id,'quantity'=>$n],
+                ['item_id'=>$item->id,'unit_id'=>$other->id,'quantity'=>100-$n*2],
+            ]);
+        }
+        $filters=['unit_id'=>$unit->id,'search'=>'Ordenação','tracking_type'=>'quantity','category_id'=>$category->id];
+        $desc=$filters+['sort'=>'available','direction'=>'desc'];
+        $asc=$filters+['sort'=>'available','direction'=>'asc'];
+        $response=$this->get(route('assets.index',$desc))->assertOk();
+        $this->assertSame($ids[16],$response->viewData('models')->first()->id);
+        $this->assertSame(17,$response->viewData('models')->total());
+        $response->assertSee(e(route('assets.index',$asc)),false);
+        $response=$this->get(route('assets.index',$asc))->assertOk();
+        $this->assertSame($ids[0],$response->viewData('models')->first()->id);
+        // The third click removes sort parameters but keeps every filter.
+        $response->assertSee(e(route('assets.index',$filters)),false);
+        $response=$this->get(route('assets.index',$filters))->assertOk();
+        $this->assertSame($ids[0],$response->viewData('models')->first()->id);
+        $response->assertSee(e(route('assets.index',$desc)),false);
+        $this->getJson(route('assets.index',['sort'=>'invalid']))->assertUnprocessable();
+        $this->getJson(route('assets.index',['sort'=>'available','direction'=>'invalid']))->assertUnprocessable();
+        foreach (['name','tracking_type','in_use','maintenance','disposal','disposed'] as $sort) {
+            $this->get(route('assets.index',$filters+['sort'=>$sort,'direction'=>'desc']))->assertOk();
+        }
+    }
+
     public function test_model_totals_and_drill_down_respect_unit_and_status(): void
     {
         $this->signIn('operator');

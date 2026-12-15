@@ -5,6 +5,10 @@
     <div class="page-heading"><p class="eyebrow">GESTÃO DE ATIVOS / CONSULTAS</p><h1>Estoque</h1></div>
     <p>Selecione um modelo para consultar seus patrimônios ou os saldos por unidade.</p>
     <form method="GET" action="{{ route('assets.index') }}">
+        @if(!empty($filters['sort']))
+            <input type="hidden" name="sort" value="{{ $filters['sort'] }}">
+            <input type="hidden" name="direction" value="{{ $filters['direction'] ?? (in_array($filters['sort'], ['name','tracking_type']) ? 'asc' : 'desc') }}">
+        @endif
         <p><label for="search">Nome ou código do modelo</label><br><input id="search" name="search" maxlength="150" value="{{ $filters['search'] ?? '' }}"></p>
         <p><label for="unit_id">Unidade</label><br><select id="unit_id" name="unit_id"><option value="">Todas as unidades</option>
             @foreach ($units as $unit)<option value="{{ $unit->id }}" @selected(($filters['unit_id'] ?? '') == $unit->id)>{{ $unit->name }}</option>@endforeach
@@ -32,7 +36,21 @@
     </form>
     <p>{{ $models->total() }} modelo(s). Quantidades {{ empty($filters['unit_id']) ? 'somadas de todas as unidades' : 'da unidade selecionada' }}. Em descarte inclui equipamentos aguardando descarte e já na caçamba.</p>
     <div class="table-wrapper"><table>
-        <thead><tr><th>Modelo</th><th>Controle</th><th>Disponíveis</th><th>Em uso</th><th>Em manutenção</th><th>Em descarte</th><th>Descartados</th><th>Consulta</th></tr></thead>
+        <thead><tr>
+        @foreach(['name'=>'Modelo','tracking_type'=>'Controle','available'=>'Disponíveis','in_use'=>'Em uso','maintenance'=>'Em manutenção','disposal'=>'Em descarte','disposed'=>'Descartados'] as $column=>$label)
+            @php
+                $first = in_array($column, ['name','tracking_type']) ? 'asc' : 'desc';
+                $active = ($filters['sort'] ?? '') === $column;
+                $current = $filters['direction'] ?? $first;
+                $params = $filters;
+                unset($params['sort'], $params['direction']);
+                if (!$active) { $params['sort']=$column; $params['direction']=$first; }
+                elseif ($current === $first) { $params['sort']=$column; $params['direction']=$first === 'asc' ? 'desc' : 'asc'; }
+                $nextLabel = !isset($params['sort']) ? 'Voltar à ordem padrão' : ($params['direction'] === 'asc' ? 'Ordenar crescente' : 'Ordenar decrescente');
+            @endphp
+            <th scope="col" aria-sort="{{ $active ? ($current === 'asc' ? 'ascending' : 'descending') : 'none' }}"><a class="stock-sort-link" href="{{ route('assets.index',$params) }}" title="{{ $nextLabel }}" aria-label="{{ $label }}: {{ $nextLabel }}">{{ $label }} <span aria-hidden="true">{{ $active ? ($current === 'asc' ? '↑' : '↓') : '↕' }}</span></a></th>
+        @endforeach
+        <th scope="col">Consulta</th></tr></thead>
         <tbody>
         @forelse ($models as $model)
             @php($url = route($model->tracking_type === 'individual' ? 'assets.index' : 'stock-balances.index', array_filter(['item_id' => $model->id, 'unit_id' => $filters['unit_id'] ?? null])))
@@ -51,4 +69,10 @@
     </table></div>
     {{ $models->links() }}
 </div>
+<style>
+.module-page th .stock-sort-link{display:inline-flex;align-items:center;gap:6px;color:inherit;text-decoration:none;padding:4px 0}
+.module-page th .stock-sort-link:hover{text-decoration:underline;color:var(--primary)}
+.module-page th[aria-sort="ascending"] .stock-sort-link,.module-page th[aria-sort="descending"] .stock-sort-link{color:var(--primary);font-weight:700}
+.stock-sort-link:focus-visible{outline:2px solid var(--primary);outline-offset:4px}
+</style>
 @endsection
