@@ -108,6 +108,8 @@ class AssetController extends Controller
             'search' => ['nullable', 'string', 'max:150'],
             'tracking_type' => ['nullable', 'in:individual,quantity'],
             'category_id' => ['nullable', 'integer', 'exists:categories,id'],
+            'sort' => ['nullable', 'in:name,tracking_type,available,in_use,maintenance,disposal,disposed'],
+            'direction' => ['nullable', 'in:asc,desc'],
         ]);
 
         $query = Asset::query()
@@ -182,7 +184,17 @@ class AssetController extends Controller
             ->select('i.id', 'i.name', 'i.code', 'i.tracking_type', 'i.is_active')
             ->selectRaw("CASE WHEN i.tracking_type = 'individual' THEN COALESCE(a.available, 0) ELSE COALESCE(s.quantity, 0) END AS available,
                 COALESCE(a.in_use, 0) AS in_use, COALESCE(a.maintenance, 0) AS maintenance, COALESCE(a.disposal, 0) AS disposal, COALESCE(a.disposed, 0) AS disposed")
-            ->orderBy('i.name')->orderBy('i.id')->paginate(15)->withQueryString();
+            ;
+        $sort = $filters['sort'] ?? null;
+        if ($sort) {
+            $direction = $filters['direction'] ?? (in_array($sort, ['name', 'tracking_type'], true) ? 'asc' : 'desc');
+            if (in_array($sort, ['in_use', 'maintenance', 'disposal', 'disposed'], true)) {
+                // Rows shown as a dash stay after applicable equipment in both directions.
+                $models->orderByRaw("CASE WHEN i.tracking_type = 'individual' THEN 0 ELSE 1 END");
+            }
+            $models->orderBy(in_array($sort, ['name','tracking_type'], true) ? 'i.'.$sort : $sort, $direction);
+        }
+        $models = $models->orderBy('i.name')->orderBy('i.id')->paginate(15)->withQueryString();
         $units = Unit::orderBy('name')->get(['id', 'name']);
         $categories = \App\Models\Category::orderBy('name')->get(['id', 'name']);
         return view('assets.models', compact('models', 'units', 'filters', 'categories'));
