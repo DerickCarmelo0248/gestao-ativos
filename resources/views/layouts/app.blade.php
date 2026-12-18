@@ -227,6 +227,6 @@
     </script>
 
     @stack('scripts')
-    <script src="{{ asset('js/item-search.js') }}?v=2"></script>
+    <script src="{{ asset('js/item-search.js') }}?v=3"></script>
 </body>
 </html>

@@ -1,6 +1,12 @@
-document.querySelectorAll('select[name="item_id"]').forEach((select, index) => {
+(() => {
+let nextId = 0;
+function initialize(root) {
+root.querySelectorAll('select[name="item_id"], select[data-item-search]').forEach(select => {
+    if (select.dataset.searchReady) return;
+    const index = nextId++;
     const options = Array.from(select.options).filter(option => option.value && !option.disabled);
-    if (options.length < 2 || select.disabled) return;
+    if (options.length < 1 || select.disabled) return;
+    select.dataset.searchReady = 'true';
     const normalize = text => text.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLocaleLowerCase('pt-BR').trim();
     const textOf = option => option.textContent.replace(/\s+/g, ' ').trim();
     const wrapper = document.createElement('span');
@@ -110,3 +116,7 @@ document.querySelectorAll('select[name="item_id"]').forEach((select, index) => {
     select.required = false;
     select.form?.addEventListener('reset', () => setTimeout(() => { sync(); close(); }, 0));
 });
+}
+initialize(document);
+document.addEventListener('item-search:initialize', event => initialize(event.detail || document));
+})();

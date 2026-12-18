@@ -58,6 +58,7 @@
   if(container.children.length>=50) return;
   const html=document.getElementById('line-template').innerHTML.replaceAll('__INDEX__',String(index++));
   container.insertAdjacentHTML('beforeend',html);
+  document.dispatchEvent(new CustomEvent('item-search:initialize', { detail: container }));
   updateButtons();
  });
  container.addEventListener('click',event=>{
