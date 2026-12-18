@@ -1,5 +1,5 @@
 <div class="request-line" data-line="{{ $index }}">
-<p><label for="item-{{ $index }}">Item / equipamento</label><select id="item-{{ $index }}" name="lines[{{ $index }}][item_id]" required>
+<p><label for="item-{{ $index }}">Item / equipamento</label><select data-item-search id="item-{{ $index }}" name="lines[{{ $index }}][item_id]" required>
 <option value="">Selecione</option>
 @foreach($items as $item)<option value="{{ $item->id }}" @selected(($line['item_id']??'')==$item->id)>{{ $item->code }} — {{ $item->name }} ({{ $item->tracking_type==='individual' ? 'Com patrimônio' : 'Por quantidade' }})</option>@endforeach
 </select></p>
